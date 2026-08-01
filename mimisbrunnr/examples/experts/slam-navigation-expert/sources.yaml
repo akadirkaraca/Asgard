@@ -1,0 +1,23 @@
+# Source declaration for this expert.
+#
+# Consumed from M2 onward: listed sources are fetched, chunked and embedded into
+# the local vector DB, then retrieved at query time (M3). Ignored in M1.
+#
+# All entries are optional; leave a section empty ([]) if unused.
+
+expert: slam-navigation-expert
+
+sources:
+  # Google Drive folders (recursively indexed). Put the folder id.
+  drive_folders:
+    - id: ""                     # e.g. resources/robotics/navigation folder id
+      label: robotics-navigation
+
+  # Individual Google Drive files by id.
+  drive_files: []
+
+  # NotebookLM notebooks by id (secondary source; requires notebooklm-mcp).
+  notebooklm: []
+
+  # Absolute paths to local directories on this machine.
+  local_dirs: []

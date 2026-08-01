@@ -1,0 +1,14 @@
+{
+  "name": "asgard",
+  "owner": {
+    "name": "akadir"
+  },
+  "plugins": [
+    {
+      "name": "mimisbrunnr",
+      "source": "./mimisbrunnr",
+      "description": "Local RAG + expert-agent MCP system.",
+      "version": "0.0.1"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[project]
+name = "mimisbrunnr"
+version = "0.0.1"
+description = "mimisbrunnr — local RAG + expert-agent MCP server"
+requires-python = ">=3.10"
+dependencies = [
+    "fastmcp",
+    "pyyaml",
+]
+
+# NOTE: RAG dependencies (fastembed / lancedb / chonkie) are intentionally
+# left OUT of the M0 skeleton. They will be added in M2 (ingestion + vector DB)
+# so the server stays fast to start and easy to test in isolation.
+
+[project.scripts]
+mimisbrunnr = "mimisbrunnr.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mimisbrunnr"]

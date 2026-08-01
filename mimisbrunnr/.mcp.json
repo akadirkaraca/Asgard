@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mimisbrunnr": {
+      "command": "uvx",
+      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}/server", "mimisbrunnr"],
+      "env": {
+        "MIMISBRUNNR_DB_PATH": "${MIMISBRUNNR_DB_PATH:-~/.mimisbrunnr/db}",
+        "MIMISBRUNNR_EXPERTS_DIR": "${MIMISBRUNNR_EXPERTS_DIR:-~/.mimisbrunnr/experts}",
+        "MIMISBRUNNR_EMBED_MODEL": "${MIMISBRUNNR_EMBED_MODEL:-BAAI/bge-m3}",
+        "MIMISBRUNNR_DRIVE_FOLDER": "${MIMISBRUNNR_DRIVE_FOLDER:-}"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "mimisbrunnr",
+  "version": "0.0.1",
+  "description": "Local RAG + expert-agent system: fully local RAG over your Google Drive / NotebookLM sources, answered through expert Claude Code subagents.",
+  "author": {
+    "name": "akadir"
+  }
+}

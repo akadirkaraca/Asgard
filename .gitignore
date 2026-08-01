@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# uv
+.uv/
+
+# Local runtime data (vector DB, downloaded experts, model cache)
+.mimisbrunnr/
+*.lance/
+
+# Claude Code — local runtime state
+**/.claude/settings.local.json
+mimisbrunnr/.claude/agents/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
