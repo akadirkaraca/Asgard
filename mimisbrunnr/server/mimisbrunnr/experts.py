@@ -47,6 +47,17 @@ def is_installed(name: str) -> bool:
     return agent_file(name).exists()
 
 
+def read_sources(name: str) -> str | None:
+    """Raw sources.yaml from the expert's cached package, or None if absent.
+
+    The package is written to the experts cache by ``install`` (M1); its
+    ``sources.yaml`` is what the M2 ingest flow consumes.
+    """
+    cfg = Config.load()
+    p = cache_dir(cfg, name) / "sources.yaml"
+    return p.read_text(encoding="utf-8") if p.exists() else None
+
+
 def list_installed() -> list[str]:
     d = agents_dir()
     if not d.exists():

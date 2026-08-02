@@ -12,11 +12,13 @@ Google Drive / NotebookLM sources flow in, distilled expert answers flow out —
   `@<expert>` a question and mimisbrunnr augments it with retrieved context.
 - Distributed as a **Claude Code plugin** — install in two commands.
 
-> **Status: M1 (experts, persona only).** You can ask a named expert via the
-> `/expert` skill; if the expert isn't installed locally it is downloaded once
-> from Google Drive, validated, and installed as a Claude Code subagent. RAG
-> retrieval over sources is **not** wired yet — it arrives in M2 (ingestion +
-> vector DB) and M3 (retrieval at query time).
+> **Status: M2 (ingestion + vector DB).** Ask a named expert via `/expert` (it is
+> downloaded once from Google Drive, validated, and installed as a subagent).
+> With `/ingest <expert>` its declared `sources.yaml` sources are fetched,
+> chunked and embedded into a **local** vector DB — source-addressed, so a source
+> shared by several experts is embedded once and unchanged sources are skipped on
+> re-runs. Retrieval is exposed via the `search` tool; wiring it into the
+> expert's answer at query time is **M3**.
 
 ## Stack
 
@@ -115,6 +117,37 @@ M1 downloads experts through the **already-connected `claude.ai` Google Drive
 MCP** (no extra install). A self-contained `rclone` path may be added in M2 for
 bulk source ingestion.
 
+## Ingestion (M2)
+
+Once an expert is installed, index the sources it declares in `sources.yaml`:
+
+```
+/ingest <expert-name>
+```
+
+The `/ingest` skill reads the declaration via `get_sources`, then:
+
+1. **`local_dirs`** are read **server-side** (`ingest_local`) — text files on this
+   machine, no round-trip.
+2. **Drive / NotebookLM** sources are fetched by the skill through their MCPs
+   (Drive is primary; NotebookLM is equally first-class). It calls `ingest_plan`
+   to skip sources already current, then pushes each new/changed one via
+   `ingest_source`.
+
+The server chunks (chonkie, token-based), embeds (multilingual-e5-large, local
+CPU) and stores into LanceDB. Storage is **source-addressed**:
+
+- a source shared by several experts is embedded **once** (`expert_sources` maps
+  experts → sources; `chunks` are keyed by source);
+- unchanged sources are skipped by version, and identical bytes are deduped by
+  content hash even when a version isn't available;
+- `deindex_expert` drops an expert's memberships and prunes only the sources no
+  other expert still references.
+
+Retrieval is available now via the `search` tool (vector + optional BM25 hybrid,
+scoped to an expert's sources); grounding the expert's answer with it at query
+time lands in **M3**.
+
 ## Repository layout
 
 ```
@@ -127,7 +160,8 @@ mimisbrunnr/                # one plugin inside the Asgard marketplace monorepo
 │   └── mimisbrunnr/
 ├── agents/                 # (experts are installed into the project's .claude/agents at runtime)
 ├── skills/
-│   └── expert/SKILL.md     # /expert — consult a named expert
+│   ├── expert/SKILL.md     # /expert — consult a named expert
+│   └── ingest/SKILL.md     # /ingest — index an expert's sources into the vector DB
 ├── hooks/                  # optional auto-enhance hook (post-v1)
 └── examples/
     └── experts/            # ready-to-upload expert templates

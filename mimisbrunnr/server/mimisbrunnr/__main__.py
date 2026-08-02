@@ -105,6 +105,32 @@ def install_expert(
 
 
 @mcp.tool
+def get_sources(expert: str) -> dict:
+    """Return an installed expert's sources.yaml declaration for ingestion.
+
+    The ``/ingest`` skill calls this first to learn which Drive folders/files and
+    NotebookLM notebooks to fetch (and any ``local_dirs`` to hand to
+    ``ingest_local``). ``found`` is false if the expert package isn't cached yet.
+    """
+    from . import ingest
+
+    raw = experts.read_sources(expert)
+    if raw is None:
+        return {"expert": expert, "found": False, "sources_yaml": None, "sources": {}}
+    parsed = ingest.parse_sources(raw)
+    return {
+        "expert": expert,
+        "found": True,
+        "sources_yaml": raw,
+        "sources": parsed,
+        "drive_folders": parsed.get("drive_folders") or [],
+        "drive_files": parsed.get("drive_files") or [],
+        "notebooklm": parsed.get("notebooklm") or [],
+        "local_dirs": parsed.get("local_dirs") or [],
+    }
+
+
+@mcp.tool
 def ingest_plan(expert: str, sources: list[dict]) -> dict:
     """Decide which of an expert's declared sources need (re)fetching.
 
