@@ -6,7 +6,7 @@
       "env": {
         "MIMISBRUNNR_DB_PATH": "${MIMISBRUNNR_DB_PATH:-~/.mimisbrunnr/db}",
         "MIMISBRUNNR_EXPERTS_DIR": "${MIMISBRUNNR_EXPERTS_DIR:-~/.mimisbrunnr/experts}",
-        "MIMISBRUNNR_EMBED_MODEL": "${MIMISBRUNNR_EMBED_MODEL:-BAAI/bge-m3}",
+        "MIMISBRUNNR_EMBED_MODEL": "${MIMISBRUNNR_EMBED_MODEL:-intfloat/multilingual-e5-large}",
         "MIMISBRUNNR_DRIVE_FOLDER": "${MIMISBRUNNR_DRIVE_FOLDER:-}"
       }
     }
