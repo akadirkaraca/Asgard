@@ -5,6 +5,10 @@ M1: ``list_experts`` / ``get_expert`` / ``install_expert`` — the LOCAL half of
 the "use local expert if present, else download once from Drive" flow. The Drive
 download itself is done by the ``/expert`` skill via the Google Drive MCP, since
 one MCP server cannot call another.
+M2: ``ingest_plan`` / ``ingest_source`` / ``ingest_local`` / ``deindex_expert`` /
+``search`` — source-addressed ingestion into the local vector DB. Remote sources
+(Drive/NotebookLM) are fetched by the skill and pushed in; ``local_dirs`` are
+read server-side. See ``ingest`` and ``store`` for the design.
 """
 
 from __future__ import annotations
@@ -23,10 +27,20 @@ mcp = FastMCP("mimisbrunnr")
 def status() -> dict:
     """Report mimisbrunnr's health and resolved configuration."""
     cfg = Config.load()
+    # Report index counts only if a DB already exists — don't create one (and pull
+    # in the embedding stack) just to answer a health check.
+    index: dict | None = None
+    if cfg.db_path.exists():
+        try:
+            from .store import Store
+
+            index = Store.open().counts()
+        except Exception as exc:  # missing dep / corrupt db — surface, don't crash
+            index = {"error": str(exc)}
     return {
         "server": "mimisbrunnr",
         "version": __version__,
-        "milestone": "M1 — experts (persona only, no RAG yet)",
+        "milestone": "M2 — ingestion + vector DB",
         "config": {
             "db_path": str(cfg.db_path),
             "db_exists": cfg.db_path.exists(),
@@ -35,6 +49,7 @@ def status() -> dict:
             "embed_model": cfg.embed_model,
             "drive_folder_set": cfg.drive_folder is not None,
         },
+        "index": index,
         "agents_dir": str(experts.agents_dir()),
         "installed_experts": experts.list_installed(),
     }
@@ -87,6 +102,83 @@ def install_expert(
         return experts.install(name, agent_md, sources_yaml)
     except FrontmatterError as exc:
         raise ToolError(str(exc)) from exc
+
+
+@mcp.tool
+def ingest_plan(expert: str, sources: list[dict]) -> dict:
+    """Decide which of an expert's declared sources need (re)fetching.
+
+    ``sources`` is a list of ``{source_id, version?, kind?, title?, mime?}`` — the
+    refs the skill gathered from the Drive/NotebookLM MCP. Sources already indexed
+    at the same version are linked to the expert immediately and returned under
+    ``reused``; the rest come back under ``to_fetch``. The skill then downloads
+    only ``to_fetch`` and pushes each through ``ingest_source``.
+    """
+    from . import ingest
+
+    return ingest.plan(expert, sources)
+
+
+@mcp.tool
+def ingest_source(
+    expert: str,
+    source_id: str,
+    text: str,
+    kind: str = "drive",
+    version: str | None = None,
+    title: str = "",
+    mime: str = "",
+) -> dict:
+    """Chunk, embed and store one fetched source, then link it to the expert.
+
+    ``text`` is the source's decoded plain-text content (the skill fetches remote
+    sources via the Drive/NotebookLM MCP). ``version`` is the source's revision
+    (Drive ``modifiedTime``/``md5Checksum``); when absent, identical content is
+    still deduped by hash. Returns ``{source_id, num_chunks, action}``.
+    """
+    from . import ingest
+
+    return ingest.ingest_text(expert, source_id, text, kind, version, title, mime)
+
+
+@mcp.tool
+def ingest_local(expert: str, sources_yaml: str) -> dict:
+    """Ingest an expert's ``local_dirs`` sources fully server-side.
+
+    Reads text files on this machine directly (no skill/Drive round-trip). Pass
+    the expert's raw sources.yaml; only its ``local_dirs`` section is used.
+    """
+    from . import ingest
+
+    return ingest.ingest_local_dirs(expert, ingest.parse_sources(sources_yaml))
+
+
+@mcp.tool
+def deindex_expert(expert: str) -> dict:
+    """Remove an expert's source memberships and prune now-orphaned chunks.
+
+    A source still referenced by another expert is kept; only sources with zero
+    remaining referrers have their chunks + manifest deleted.
+    """
+    from .store import Store
+
+    return Store.open().unlink_expert(expert)
+
+
+@mcp.tool
+def search(expert: str, query: str, k: int = 8, hybrid: bool = True) -> dict:
+    """Retrieve the chunks most relevant to a query within an expert's sources.
+
+    Vector search by default; ``hybrid`` also blends BM25 full-text scoring. This
+    is the retrieval primitive the expert subagent uses to ground its answer (M3).
+    """
+    from . import embed
+    from .store import Store
+
+    store = Store.open()
+    qv = embed.embed_query(query)
+    hits = store.search(expert, qv, query_text=query if hybrid else None, k=k)
+    return {"expert": expert, "query": query, "hits": hits}
 
 
 def main() -> None:
