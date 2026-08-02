@@ -23,7 +23,7 @@ Google Drive / NotebookLM sources flow in, distilled expert answers flow out —
 | Concern    | Choice                                                    |
 | ---------- | --------------------------------------------------------- |
 | MCP server | Python + [FastMCP](https://github.com/jlowin/fastmcp) (stdio) |
-| Embedding  | fastembed / **BGE-M3** (1024-dim, torch-free ONNX, CPU)  |
+| Embedding  | fastembed / **multilingual-e5-large** (1024-dim, torch-free ONNX, CPU) |
 | Vector DB  | **LanceDB** (embedded, hybrid BM25 + vector)             |
 | Chunking   | chonkie (token-based recursive)                          |
 
@@ -62,7 +62,7 @@ variable is unset.
 | ------------------------- | ---------------------- | ---------------------------------------------- |
 | `MIMISBRUNNR_DB_PATH`     | `~/.mimisbrunnr/db`    | Local LanceDB vector store (M2+).              |
 | `MIMISBRUNNR_EXPERTS_DIR` | `~/.mimisbrunnr/experts` | Local cache of downloaded expert packages (M1+). |
-| `MIMISBRUNNR_EMBED_MODEL` | `BAAI/bge-m3`          | Embedding model (M2+).                          |
+| `MIMISBRUNNR_EMBED_MODEL` | `intfloat/multilingual-e5-large` | Embedding model, any fastembed-supported name (M2+). |
 | `MIMISBRUNNR_DRIVE_FOLDER`| _(unset)_              | Google Drive folder holding the experts (M1+). |
 
 Google auth (rclone OAuth / NotebookLM) is per-machine and manual; those steps

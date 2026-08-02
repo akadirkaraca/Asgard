@@ -32,8 +32,13 @@ class Config:
         )
     )
     # Embedding model (torch-free fastembed / ONNX) — used from M2 onward.
+    # Must be a model fastembed supports; multilingual-e5-large is 1024-dim and
+    # multilingual. NOTE: e5 models need 'query:'/'passage:' prefixes (handled in
+    # embed.py). fastembed does NOT ship BAAI/bge-m3, so it is not the default.
     embed_model: str = field(
-        default_factory=lambda: os.getenv("MIMISBRUNNR_EMBED_MODEL", "BAAI/bge-m3")
+        default_factory=lambda: os.getenv(
+            "MIMISBRUNNR_EMBED_MODEL", "intfloat/multilingual-e5-large"
+        )
     )
     # Google Drive folder holding the experts (id or rclone remote path).
     drive_folder: str | None = field(

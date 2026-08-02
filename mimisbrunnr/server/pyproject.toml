@@ -6,11 +6,11 @@ requires-python = ">=3.10"
 dependencies = [
     "fastmcp",
     "pyyaml",
+    # RAG stack (M2 — ingestion + vector DB). All local/CPU, torch-free.
+    "fastembed",   # ONNX embeddings (multilingual-e5-large, 1024-dim)
+    "lancedb",     # embedded vector store (hybrid BM25 + vector)
+    "chonkie",     # token-based recursive chunking
 ]
-
-# NOTE: RAG dependencies (fastembed / lancedb / chonkie) are intentionally
-# left OUT of the M0 skeleton. They will be added in M2 (ingestion + vector DB)
-# so the server stays fast to start and easy to test in isolation.
 
 [project.scripts]
 mimisbrunnr = "mimisbrunnr.__main__:main"
